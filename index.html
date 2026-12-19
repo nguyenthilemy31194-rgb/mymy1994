@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KHIÊN SỐ – Kỹ năng tự bảo vệ trên không gian mạng</title>
+  <style>
+    :root {
+      --bg: #081226;
+      --card: rgba(20, 35, 68, 0.94);
+      --border: rgba(110, 175, 255, 0.28);
+      --neon: #4ef0ff;
+      --yellow: #ffd166;
+      --green: #16c47f;
+      --green-dark: #0f9b63;
+      --red: #ff5c77;
+      --text: #f3f7ff;
+      --muted: #a9bad6;
+      --cream: #fff9e6;
+      --ink: #1a2438;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #132c5e 0%, var(--bg) 55%, #040914 100%);
+      color: var(--text);
+    }
+    button, select { font-family: inherit; cursor: pointer; }
+    .app {
+      max-width: 480px; margin: 0 auto; min-height: 100vh;
+      position: relative; overflow-x: hidden; padding-bottom: 66px;
+    }
+    .screen { display: none; min-height: 100vh; padding: 14px; }
+    .screen.active { display: block; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Hiệu ứng Đóm đang đọc */
+    .mascot-box.speaking, .dom-avatar.speaking {
+      animation: domTalk 0.42s ease-in-out infinite alternate !important;
+      filter: drop-shadow(0 0 22px #4ef0ff) !important;
+    }
+    @keyframes domTalk {
+      from { transform: scale(1) translateY(0); }
+      to { transform: scale(1.1) translateY(-6px); }
+    }
+
+    .top-ctrl { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 14px; }
+    .pill-btn {
+      background: rgba(15, 32, 66, 0.88); color: #fff;
+      border: 1px solid rgba(255,255,255,0.28); border-radius: 999px;
+      padding: 8px 14px; font-size: 13px; font-weight: 700;
+    }
+
+    .splash-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 78vh; text-align: center;
+    }
+    .neon-title {
+      font-size: 42px; font-weight: 900; letter-spacing: 2px; margin: 0 0 26px;
+      background: linear-gradient(90deg, #ffe680, #4ef0ff, #ff9ed2);
+      -webkit-background-clip: text; color: transparent;
+    }
+    .start-orb {
+      width: 156px; height: 156px; border-radius: 50%;
+      border: 4px solid var(--neon);
+      background: radial-gradient(circle, #1c4488 0%, #0b1b3a 75%);
+      box-shadow: 0 0 36px rgba(78, 240, 255, 0.55), inset 0 0 22px rgba(78, 240, 255, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 64px; animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    .splash-hint { font-size: 24px; font-weight: 800; margin: 22px 0 8px; }
+    .splash-sub { font-size: 14px; color: var(--muted); }
+
+    .intro-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .mascot-box {
+      font-size: 76px; margin: 4px 0 10px;
+      filter: drop-shadow(0 0 16px rgba(78,240,255,0.6));
+      animation: floatY 2.4s ease-in-out infinite;
+    }
+    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    .dialog-card {
+      width: 100%; background: var(--cream); color: var(--ink);
+      border-radius: 22px; padding: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      text-align: left;
+    }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge-name {
+      background: var(--green); color: #fff; font-weight: 800; font-size: 13px;
+      padding: 4px 12px; border-radius: 999px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: #d6cfa8; transition: .2s; }
+    .dot.active { width: 22px; background: var(--green); }
+    .dialog-text { font-size: 16px; line-height: 1.55; min-height: 78px; font-weight: 600; margin: 8px 0 14px; }
+    .dialog-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .icon-btn {
+      width: 46px; height: 46px; border-radius: 50%; border: 1px solid #d7d0ae;
+      background: #fff; font-size: 20px; flex-shrink: 0;
+    }
+    .skip-line-btn {
+      flex: 1; border-radius: 999px; border: 1px solid #d7d0ae;
+      background: #fff; color: var(--ink); font-weight: 700; font-size: 14px;
+    }
+    .btn-primary {
+      width: 100%; border: none; border-radius: 999px; padding: 13px 16px;
+      background: linear-gradient(180deg, #1ed78d, var(--green-dark));
+      color: #fff; font-size: 15.5px; font-weight: 800;
+      box-shadow: 0 4px 0 #096e45;
+    }
+    .btn-yellow {
+      width: 100%; border: none; border-radius: 999px; padding: 13px 16px;
+      background: linear-gradient(180deg, #ffe07d, #f4a91a);
+      color: #1f1700; font-size: 15.5px; font-weight: 900;
+      box-shadow: 0 4px 0 #b87b06;
+    }
+    .btn-cyan {
+      width: 100%; border: none; border-radius: 999px; padding: 13px 16px;
+      background: linear-gradient(90deg, #2bd2ff, #6b5bff);
+      color: #fff; font-size: 15.5px; font-weight: 800;
+    }
+
+    .hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 900; color: var(--neon); }
+    .group-sel {
+      background: #0e2249; color: var(--yellow); border: 1.5px solid var(--yellow);
+      border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px;
+    }
+    .marquee-box {
+      overflow: hidden; white-space: nowrap; background: rgba(78,240,255,0.1);
+      border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px;
+      font-size: 12.5px; color: #dbeaff; margin-bottom: 12px;
+    }
+    .marquee-track { display: inline-block; padding-left: 100%; animation: marq 18s linear infinite; }
+    @keyframes marq { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .profile-top { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 52px; height: 52px; border-radius: 16px;
+      background: linear-gradient(135deg, #2b5876, #4e4376);
+      display: flex; align-items: center; justify-content: center; font-size: 30px;
+    }
+    .xp-bar { height: 8px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .xp-fill { height: 100%; background: linear-gradient(90deg, var(--neon), var(--yellow)); width: 0%; transition: .35s; }
+    .profile-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .chip {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    }
+    .mini-btn {
+      background: rgba(78,240,255,0.14); color: var(--neon);
+      border: 1px solid rgba(78,240,255,0.42); border-radius: 999px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700;
+    }
+
+    .next-card {
+      text-align: center;
+      background: linear-gradient(160deg, #1b3466, #2d1f59);
+      border: 1.5px solid rgba(255,209,102,0.5);
+    }
+    .next-badge {
+      display: inline-block; background: var(--yellow); color: #1f1700;
+      font-size: 12px; font-weight: 900; padding: 4px 12px; border-radius: 999px; margin-bottom: 6px;
+    }
+
+    .info-block {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 12px; margin-bottom: 10px; text-align: left;
+    }
+    .info-block h4 { margin: 0 0 4px; font-size: 14px; color: var(--yellow); }
+    .info-block p { margin: 0; font-size: 13.5px; line-height: 1.48; color: #e6f0ff; }
+    .top-action-row { display: flex; gap: 8px; margin-bottom: 12px; }
+
+    .stage-title { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; margin-bottom: 12px; }
+    .nodes-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative; text-align: center; }
+    .nodes-row::before {
+      content: ""; position: absolute; top: 29px; left: 16%; right: 16%;
+      height: 4px; background: rgba(255,255,255,0.2); z-index: 0;
+    }
+    .node-btn {
+      background: none; border: none; color: #fff; padding: 0;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      position: relative; z-index: 1;
+    }
+    .node-circle {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: #172a52; border: 3px solid #486399;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+    }
+    .node-btn.done .node-circle { border-color: var(--green); background: #0f3d33; box-shadow: 0 0 14px rgba(22,196,127,0.55); }
+    .node-btn.current .node-circle { border-color: var(--yellow); box-shadow: 0 0 18px rgba(255,209,102,0.75); }
+    .node-name { font-size: 12px; font-weight: 700; line-height: 1.25; }
+    .node-stars { font-size: 11px; color: var(--yellow); letter-spacing: 1px; }
+
+    details summary { list-style: none; font-weight: 800; font-size: 15px; cursor: pointer; display: flex; justify-content: space-between; }
+    .video-item {
+      display: block; padding: 10px; margin-top: 8px; border-radius: 12px;
+      background: rgba(255,255,255,0.06); color: #d8ecff; text-decoration: none; font-size: 13.5px; font-weight: 600;
+    }
+    .hotline-card {
+      display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(135deg, #103c42, #182b52);
+      border: 1.5px solid rgba(22,196,127,0.6);
+    }
+    .call-btn {
+      background: var(--green); color: #042516; text-decoration: none;
+      font-weight: 900; font-size: 22px; padding: 12px 18px; border-radius: 14px; flex-shrink: 0;
+    }
+    .fixed-footer {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; text-align: center;
+      background: rgba(5, 13, 29, 0.95); border-top: 1px solid var(--border);
+      padding: 9px 10px; font-size: 12px; color: #dbeaff; z-index: 20;
+    }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 16, 0.88);
+      z-index: 100; padding: 12px; align-items: center; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 450px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: #102040; border: 1.5px solid rgba(78,240,255,0.38);
+      border-radius: 20px;
+    }
+    .modal-hdr {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 14px 16px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0;
+    }
+    .modal-title { font-size: 17px; font-weight: 900; color: var(--yellow); margin: 0; }
+    .modal-scroll { padding: 14px 16px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.12);
+      background: #0c1a36; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+    }
+
+    .step-card {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 11px; margin-bottom: 8px; font-size: 14px; line-height: 1.45;
+    }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%; background: var(--yellow); color: #1f1700;
+      font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .dom-note {
+      display: flex; gap: 10px; align-items: center; margin-bottom: 10px;
+      background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; font-weight: 600;
+    }
+    .dom-avatar { font-size: 32px; flex-shrink: 0; }
+
+    .q-box {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px; padding: 13px; margin: 8px 0 10px; font-size: 14.5px; line-height: 1.5; font-weight: 600;
+    }
+    .boss-tag { display: inline-block; background: var(--red); color: #fff; font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; margin-bottom: 6px; }
+    .choice-btn {
+      width: 100%; text-align: left; padding: 12px 13px; margin-bottom: 8px;
+      border-radius: 12px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08); color: #fff; font-size: 14px; font-weight: 600;
+    }
+    .choice-btn.picked { border-color: var(--yellow); background: rgba(255,209,102,0.18); }
+    .choice-btn.good { border-color: var(--green); background: rgba(22,196,127,0.26); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .btn-red { border: none; border-radius: 14px; padding: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: 14.5px; }
+    .btn-green { border: none; border-radius: 14px; padding: 12px; background: var(--green); color: #052617; font-weight: 800; font-size: 14.5px; }
+    .feedback { font-size: 13.5px; padding: 9px 12px; border-radius: 10px; margin: 8px 0; background: rgba(78,240,255,0.13); }
+    .rumor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .rumor-cell { padding: 15px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: #1b2f5a; color: #fff; font-size: 20px; text-align: center; }
+    .rumor-cell.alert { background: #b82945; border-color: #ff99ad; }
+    .rumor-cell.blocked { background: #10593c; border-color: var(--green); }
+    .meter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .meter { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 7px 10px; font-size: 12px; }
+    .meter-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.15); margin-top: 4px; overflow: hidden; }
+    .meter-fill { height: 100%; background: var(--green); transition: .3s; }
+
+    .toast {
+      position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
+      background: #0f9b63; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; z-index: 200; display: none; max-width: 92vw; text-align: center;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <audio id="bgmFile" src="audio/nhac-nen.mp3" loop preload="auto"></audio>
+  <div class="toast" id="toast"></div>
+
+  <div class="app">
+    <section id="screen-splash" class="screen active">
+      <div class="top-ctrl">
+        <button class="pill-btn" onclick="toggleAudio()" id="btnAudioSplash">🔊 Tắt nhạc</button>
+        <button class="pill-btn" onclick="goDashboard()">Bỏ qua ⏭</button>
+      </div>
+      <div class="splash-wrap">
+        <h1 class="neon-title">KHIÊN SỐ</h1>
+        <button class="start-orb" onclick="startFromSplash()" aria-label="Chạm để bắt đầu">👆</button>
+        <div class="splash-hint">Chạm để bắt đầu</div>
+        <div class="splash-sub">Bật loa để nghe nhạc &amp; giọng đọc tiếng Việt của Đóm</div>
+      </div>
+    </section>
+
+    <section id="screen-intro" class="screen">
+      <div class="top-ctrl">
+        <button class="pill-btn" onclick="toggleAudio()" id="btnAudioIntro">🔊 Tắt nhạc</button>
+        <button class="pill-btn" onclick="goDashboard()">Bỏ qua ⏭</button>
+      </div>
+      <div class="intro-wrap">
+        <h2 class="neon-title" style="font-size:32px;margin-bottom:4px;">KHIÊN SỐ</h2>
+        <div class="mascot-box" id="introMascot">🛡️</div>
+        <div class="dialog-card">
+          <div class="dialog-head">
+            <span class="badge-name">● Đóm</span>
+            <div class="dots" id="introDots"></div>
+          </div>
+          <div class="dialog-text" id="introText"></div>
+          <div class="dialog-row">
+            <button class="icon-btn" onclick="speakCurrentIntro()" title="Đóm đọc lời thoại">🔊</button>
+            <button class="skip-line-btn" onclick="goDashboard()">Bỏ qua lời thoại ⏭</button>
+          </div>
+          <button class="btn-primary" id="introNextBtn" onclick="nextIntro()">Tiếp ›</button>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin-top:14px;">
+          Hưởng ứng chủ đề <strong>"Không Một Mình 2026 – Kết nối không tổn thương"</strong>
+        </p>
+      </div>
+    </section>
+
+    <section id="screen-main" class="screen">
+      <div class="hdr">
+        <div class="brand">🛡️ <span>KHIÊN SỐ</span></div>
+        <select class="group-sel" id="groupSelect" onchange="changeGroup(this.value)">
+          <option value="Nhóm 1">Nhóm 1</option>
+          <option value="Nhóm 2">Nhóm 2</option>
+          <option value="Nhóm 3" selected>Nhóm 3</option>
+          <option value="Nhóm 4">Nhóm 4</option>
+          <option value="Nhóm 5">Nhóm 5</option>
+          <option value="Nhóm 6">Nhóm 6</option>
+        </select>
+      </div>
+
+      <div class="marquee-box"><div class="marquee-track" id="marqueeText"></div></div>
+
+      <div class="card">
+        <div class="profile-top">
+          <div class="avatar">🦊</div>
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong id="profileGroup">Nhóm 3</strong>
+              <strong style="color:var(--yellow);" id="profileXP">0 XP</strong>
+            </div>
+            <div style="font-size:12.5px;color:var(--muted);" id="profileLevel">Cấp 1 · Tân binh mạng</div>
+            <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+          </div>
+        </div>
+        <div class="profile-meta">
+          <span class="chip" id="shieldCount">🛡️ 0/9 mảnh khiên</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="mini-btn" onclick="openCertModal()">🎖️ Chứng nhận</button>
+            <button class="mini-btn" onclick="copyShareLink()">🔗 Link</button>
+            <button class="mini-btn" onclick="resetCurrentGroup()">🔄 Reset</button>
+            <button class="mini-btn" onclick="toggleAudio()" id="btnAudioMain">🔊 Nhạc</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card next-card">
+        <span class="next-badge">▶ TRẠM TIẾP THEO</span>
+        <div style="font-size:21px;font-weight:900;margin:4px 0;" id="nextTitle">Dò bẫy tốc độ</div>
+        <div style="font-size:13px;color:#d6e4ff;margin-bottom:12px;" id="nextDesc">Chặng 1 · Trạm 1/9</div>
+        <button class="btn-primary" id="nextPlayBtn">▶ Xem &amp; Vào chơi</button>
+      </div>
+
+      <div id="stagesContainer"></div>
+
+      <div class="card" onclick="openTalkModal()" style="cursor:pointer;display:flex;align-items:center;gap:12px;">
+        <span style="font-size:32px;">💛</span>
+        <div style="flex:1;">
+          <div style="font-weight:800;font-size:15px;">5 phút cùng em</div>
+          <div style="font-size:12.5px;color:var(--muted);">Có điều gì em chưa dám nói? Hãy chia sẻ để được lắng nghe.</div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>🎬 Góc video Không Một Mình <span style="font-size:12px;color:var(--muted);">▼</span></summary>
+          <a class="video-item" href="https://www.youtube.com/results?search_query=ky+nang+an+toan+tren+mang+cho+hoc+sinh" target="_blank" rel="noopener">▶ Video 1: Nhận diện tin nhắn lừa đảo &amp; bảo vệ thông tin cá nhân</a>
+          <a class="video-item" href="https://www.youtube.com/results?search_query=phong+chong+bat+nat+tren+mang" target="_blank" rel="noopener">▶ Video 2: Ứng xử văn minh &amp; phòng chống bắt nạt trên mạng</a>
+        </details>
+      </div>
+
+      <div class="card hotline-card">
+        <a class="call-btn" href="tel:111">☎ 111</a>
+        <div>
+          <div style="font-weight:900;font-size:15px;">Kết nối – Không một mình</div>
+          <div style="font-size:12.5px;color:#cdeae4;">Tổng đài quốc gia Bảo vệ trẻ em · Miễn phí 24/7</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-station" class="screen">
+      <div class="hdr">
+        <div class="brand">🛡️ <span>KHIÊN SỐ</span></div>
+        <button class="pill-btn" onclick="goDashboard()">🗺️ Về bản đồ</button>
+      </div>
+      <div class="top-action-row">
+        <button class="mini-btn" style="flex:1;padding:10px;" onclick="openGuideModal(currentStationId)">❓ Cách chơi</button>
+        <button class="mini-btn" style="flex:1;padding:10px;" onclick="readStationOverview()">🔊 Đóm đọc</button>
+      </div>
+      <div class="card next-card" style="margin-bottom:12px;">
+        <span class="next-badge" id="ovStageBadge">Chặng 1</span>
+        <div style="font-size:24px;font-weight:900;margin:4px 0;" id="ovTitle">Dò bẫy tốc độ</div>
+        <div style="font-size:38px;margin:4px 0;" id="ovIcon">🎮</div>
+      </div>
+      <div class="info-block"><h4>🎯 Mục tiêu</h4><p id="ovGoal"></p></div>
+      <div class="info-block"><h4>🧩 Thử thách</h4><p id="ovChallenge"></p></div>
+      <div class="info-block"><h4>📌 Điều em cần nhớ</h4><p id="ovRemember"></p></div>
+      <button class="btn-primary" style="margin-top:8px;" onclick="openGuideModal(currentStationId)">▶ Vào chơi</button>
+    </section>
+  </div>
+
+  <div class="fixed-footer">
+    🤝 Chiến dịch «Không một mình 2026 – Kết nối không tổn thương» · Tổng đài 111
+  </div>
+
+  <div class="modal-bg" id="gameModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3 class="modal-title" id="modalTitle">Trạm chơi</h3>
+        <div style="display:flex;gap:6px;">
+          <button class="mini-btn" id="readBtn" onclick="readCurrentPrompt()">🔊 Đóm đọc</button>
+          <button class="mini-btn" onclick="closeModal()">✕ Đóng</button>
+        </div>
+      </div>
+      <div class="modal-scroll" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot" style="display:none;"></div>
+    </div>
+  </div>
+  <script>
+    /* =====================================================================
+       1. CẤU HÌNH TÁC GIẢ, TRƯỜNG, LỜI THOẠI & 9 TRẠM KHIÊN SỐ
+       ===================================================================== */
+    const APP_CONFIG = {
+      appName: "KHIÊN SỐ",
+      author: "Nguyễn Thị Lệ Mỹ",
+      school: "Trường THCS Ông Ích Đường",
+      campaign: "Không Một Mình 2026 – Kết nối không tổn thương"
+    };
+
+    const INTRO_SLIDES = [
+      "Xin chào các bạn! Mỗi ngày, chúng ta kết nối với rất nhiều người trên không gian mạng.",
+      "Một lời động viên có thể khiến ai đó vui cả ngày, nhưng một lời nói thiếu suy nghĩ cũng có thể làm người khác tổn thương.",
+      "Không gian mạng có cả cơ hội lẫn rủi ro như tin nhắn giả mạo, lừa lấy mã OTP hay bắt nạt trực tuyến.",
+      "Nhiệm vụ của em là vượt qua 3 chặng với 9 trạm thử thách để thu thập đủ 9 mảnh Khiên Số bảo vệ mình và bạn bè.",
+      "Hãy nhớ: Kết nối để sẻ chia, khi cần giúp đỡ hãy lên tiếng – em không một mình! Bắt đầu hành trình nhé!"
+    ];
+
+    const STAGES = [
+      { id: 1, title: "1. 🔎 Nhận diện", stationIds: [1, 2, 3] },
+      { id: 2, title: "2. 🛑 Ứng phó", stationIds: [4, 5, 6] },
+      { id: 3, title: "3. 🤝 Kết nối & bảo vệ bạn", stationIds: [7, 8, 9] }
+    ];
+
+    const STATIONS = [
+      {
+        id: 1, stage: 1, icon: "🎮", title: "Dò bẫy tốc độ", type: "swipe", xp: 40,
+        goal: "Nhận ra thật nhanh dấu hiệu nguy hiểm trong tin nhắn, bài đăng, cuộc gọi.",
+        challenge: "Phân loại nhanh các thẻ tin nhắn: An toàn hay Bẫy nguy hiểm.",
+        remember: "4 dấu hiệu cảnh báo: giục gấp, mượn danh người đáng tin, đòi làm trước khi kiểm chứng, đòi mật khẩu/OTP/ảnh.",
+        domNote: "Đọc kỹ từng tin nhắn trước khi bấm An toàn hay Bẫy nguy hiểm nhé!",
+        steps: ["Đọc từng thẻ tin nhắn xuất hiện giữa màn hình.", "Thẻ lừa đảo: bấm nút đỏ BẪY.", "Thẻ bình thường: bấm nút xanh AN TOÀN."],
+        items: [
+          { text: "Chúc mừng bạn trúng iPhone! Bấm link lạ và nhập mật khẩu Facebook để nhận.", safe: false, note: "Đường link lạ đòi mật khẩu là bẫy lừa đảo." },
+          { text: "GVCN nhắn trên nhóm lớp: Ngày mai các em mang theo sách Toán 9.", safe: true, note: "Thông báo học tập rõ ràng từ giáo viên quen biết." },
+          { text: "Người lạ nói: Cho anh xin mã OTP gửi về điện thoại em để xác nhận nhé.", safe: false, note: "Tuyệt đối không gửi mã OTP cho người khác." },
+          { text: "Bạn thân rủ: Chiều 4h học nhóm ở thư viện trường nhé.", safe: true, note: "Lời hẹn học tập an toàn." }
+        ]
+      },
+      {
+        id: 2, stage: 1, icon: "🔎", title: "Thám tử dấu hiệu", type: "hotspot", xp: 50,
+        goal: "Tìm được dấu hiệu lừa đảo, dụ dỗ, mạo danh trong tin nhắn và hồ sơ.",
+        challenge: "Chọn đúng 3 chi tiết đáng ngờ trên tài khoản vừa nhắn mượn tiền.",
+        remember: "Một chữ đơn lẻ chưa nói lên điều gì; thấy từ 2 dấu hiệu thật trở lên → dừng lại, kiểm chứng và báo người lớn.",
+        domNote: "Hãy soi kỹ tên tài khoản, cách hối thúc và lịch sử hoạt động nhé!",
+        steps: ["Đọc tình huống tài khoản nhắn mượn tiền.", "Chạm chọn đúng 3 dấu hiệu nghi là giả mạo.", "Bấm Kiểm tra để xác nhận."],
+        prompt: "Một tài khoản vừa nhắn tin mượn tiền em. Hãy chọn đúng 3 dấu hiệu nghi là giả mạo:",
+        options: [
+          { text: "Tên tài khoản sai chính tả 1 chữ so với bạn thật", flag: true },
+          { text: "Hối thúc chuyển gấp và dặn không được gọi điện xác nhận", flag: true },
+          { text: "Chỉ có 2 bạn bè, mới lập tài khoản tối qua", flag: true },
+          { text: "Ảnh đại diện sáng rõ", flag: false }
+        ]
+      },
+      {
+        id: 3, stage: 1, icon: "🤖", title: "Dạy máy nhận lừa đảo", type: "tagger", xp: 50,
+        goal: "Hiểu cách nhận diện mẫu lừa đảo phổ biến và biết AI chỉ là công cụ gợi ý.",
+        challenge: "Gắn đúng nhãn cảnh báo cho 3 tình huống mẫu để dạy robot Bíp.",
+        remember: "Máy chỉ nhìn chữ, không hiểu ý đồ người gửi. Em vẫn là người quyết định cuối cùng.",
+        domNote: "Chọn đúng nhãn cảnh báo để giúp robot Bíp phân loại chính xác nhé!",
+        steps: ["Đọc tin nhắn mẫu.", "Chọn nhãn đúng: Lừa OTP, Tống tiền / Ép buộc hoặc An toàn.", "Hoàn thành cả 3 tình huống."],
+        items: [
+          { text: "Đe dọa: 'Nếu không gửi ảnh riêng tư, tao sẽ đăng xấu mày lên nhóm!'", answer: "Tống tiền / Ép buộc", choices: ["Lừa OTP", "Tống tiền / Ép buộc", "An toàn"] },
+          { text: "Yêu cầu: 'Đọc cho mình 6 số vừa gửi về SIM để nhận voucher.'", answer: "Lừa OTP", choices: ["Lừa OTP", "Tống tiền / Ép buộc", "An toàn"] },
+          { text: "Nhắc lịch: 'Thư viện trường mở cửa lúc 7h30 thứ Hai.'", answer: "An toàn", choices: ["Lừa OTP", "Tống tiền / Ép buộc", "An toàn"] }
+        ]
+      },
+      {
+        id: 4, stage: 2, icon: "🏠", title: "Một tối trên mạng", type: "branch", xp: 60,
+        goal: "Nhận ra rủi ro trên nhóm chat và dùng 4 kỹ năng: Từ chối, Xác minh, Giữ bằng chứng, Tìm trợ giúp.",
+        challenge: "Chọn hướng xử lý đúng trong tình huống nhóm chat buổi tối.",
+        remember: "Dừng lại – chặn – lưu bằng chứng – báo cáo – tìm hỗ trợ. Em không một mình!",
+        domNote: "Mỗi lựa chọn sẽ dẫn đến một kết quả khác nhau. Em chọn thật khéo nhé!",
+        steps: ["Đọc tình huống xảy ra trên nhóm chat.", "Chọn cách ứng xử em cho là an toàn nhất.", "Theo dõi diễn biến và chốt cách xử lý đúng."],
+        nodes: {
+          n1: {
+            text: "Buổi tối 20:00, nhóm chat lớp xuất hiện ảnh chế trêu chọc một bạn. Cả nhóm đang thả 'haha'. Em chọn làm gì?",
+            choices: [
+              { label: "Thả haha theo cho khỏi lạc lõng", next: "n_bad" },
+              { label: "Nhắn nhẹ nhàng dừng lại và không chia sẻ tiếp", next: "n_good" }
+            ]
+          },
+          n_bad: {
+            text: "Bài chế ảnh lan rộng hơn khiến bạn kia buồn và nghỉ học. Em nên sửa sai thế nào?",
+            choices: [{ label: "Xóa tương tác, nhắn hỏi thăm bạn & báo GVCN", next: "n_end" }]
+          },
+          n_good: {
+            text: "Một vài bạn đồng tình và ngừng chia sẻ. Bước tiếp theo tốt nhất là gì?",
+            choices: [{ label: "Nhắn tin động viên bạn kia và giữ bằng chứng nếu tái diễn", next: "n_end" }]
+          }
+        }
+      },
+      {
+        id: 5, stage: 2, icon: "🕸️", title: "Chuỗi thao túng", type: "order", xp: 60,
+        goal: "Nhận ra dụ dỗ, lừa đảo trên mạng là một quá trình có dấu hiệu tăng dần.",
+        challenge: "Chạm xếp đúng thứ tự 4 bước kẻ xấu thường dùng để thao túng.",
+        remember: "Ai bắt em giữ bí mật, làm em sợ, đòi ảnh riêng tư, tiền hay mã: dừng lại và kể người lớn tin cậy ngay.",
+        domNote: "Chạm lần lượt từng bước từ 1 đến 4 để cắt đứt sợi dây thao túng nhé!",
+        steps: ["Đọc 4 câu diễn biến trên màn hình.", "Chạm chọn lần lượt theo đúng thứ tự từ 1 đến 4.", "Hoàn thành cả chuỗi để qua trạm."],
+        correctOrder: [
+          "1. Làm quen, khen ngợi quá mức để tạo tin tưởng",
+          "2. Rủ chuyển sang ứng dụng chat riêng tư",
+          "3. Cô lập, dặn không được kể với ba mẹ/thầy cô",
+          "4. Đe dọa hoặc ép làm theo yêu cầu"
+        ]
+      },
+      {
+        id: 6, stage: 2, icon: "🚑", title: "Phòng cấp cứu 5 bước", type: "emergency", xp: 60,
+        goal: "Thuộc 5 bước xử lý khi một bạn bị dọa phát tán ảnh, ghép ảnh hay bắt nạt mạng.",
+        challenge: "Kích hoạt đủ 5 bước cứu hộ an toàn trên mạng.",
+        remember: "Dừng lại → Không lan truyền → Lưu bằng chứng → Báo cáo nền tảng → Kể người lớn tin cậy hoặc gọi 111.",
+        domNote: "Gặp kẻ xấu dọa dẫm? Mình cùng em làm đủ 5 bước cứu hộ nhé!",
+        steps: ["Đọc 5 thẻ hành động trên màn hình.", "Chạm kích hoạt lần lượt từng bước.", "Ghi nhớ để áp dụng khi cần giúp đỡ."],
+        items: [
+          "📸 Chụp màn hình lưu bằng chứng",
+          "🤫 Không trả lời, không đôi co",
+          "🚫 Chặn & báo cáo tài khoản xấu",
+          "🗣️ Kể ngay với ba mẹ / thầy cô",
+          "☎ Gọi Tổng đài 111 khi cần hỗ trợ"
+        ]
+      },
+      {
+        id: 7, stage: 3, icon: "📢", title: "Chặn lan truyền", type: "rumor", xp: 60,
+        goal: "Hiểu rằng mỗi người chứng kiến có thể làm tin đồn lan rộng hoặc dừng lại.",
+        challenge: "Chạm trao khiên chặn nhanh 6 nút tin đồn đang phát sáng màu đỏ.",
+        remember: "Không chụp lại, không chuyển tiếp, không bình luận ác ý. Chặn sớm sẽ bảo vệ được bạn mình!",
+        domNote: "Nhanh tay chạm vào các nút đỏ để trao khiên chặn đứng ảnh chế lan truyền!",
+        steps: ["Quan sát 6 nút tin đồn màu đỏ.", "Chạm vào từng nút để trao khiên xanh.", "Chặn đủ 6/6 nút để bảo vệ lớp."],
+        target: 6
+      },
+      {
+        id: 8, stage: 3, icon: "🤝", title: "Người bạn bên cạnh", type: "empathy", xp: 60,
+        goal: "Biết nói những câu đồng cảm giúp bạn dám kể, không làm bạn đau thêm.",
+        challenge: "Chọn lời nói ấm áp để giữ 2 thanh Tin cậy và An toàn đi lên.",
+        remember: "Cảm ơn bạn đã kể · Không phải lỗi của cậu · Không đòi xem ảnh · Cùng bạn gặp người lớn tin cậy hoặc gọi 111.",
+        domNote: "Khi bạn tâm sự, hãy lắng nghe trước và động viên bạn đúng cách nhé!",
+        steps: ["Đọc lời nhắn của bạn thân.", "Chọn thẻ lời nói giúp bạn cảm thấy an toàn hơn.", "Giữ thanh Tin cậy và An toàn tăng cao."],
+        items: [
+          { text: "Bạn nói: 'Tớ sợ quá, cả nhóm đang nói xấu tớ...'", answer: "Tớ ở đây với bạn, không phải lỗi của bạn đâu. Mình cùng báo thầy cô nhé.", choices: ["Thôi kệ đi, tại bạn cả thôi.", "Tớ ở đây với bạn, không phải lỗi của bạn đâu. Mình cùng báo thầy cô nhé."] },
+          { text: "Bạn nói: 'Tớ có nên nhắn chửi lại cho bõ tức không?'", answer: "Mình chụp màn hình lại thôi, đừng đôi co để họ càng lấn tới.", choices: ["Chửi lại cho sợ!", "Mình chụp màn hình lại thôi, đừng đôi co để họ càng lấn tới."] }
+        ]
+      },
+      {
+        id: 9, stage: 3, icon: "🛡️", title: "Tháp Khiên", type: "shield", xp: 70,
+        goal: "Ghép khiên từ các trạm, chọn 3 người lớn tin cậy và cam kết quy tắc công dân số.",
+        challenge: "Chọn 3 nguyên tắc vàng + xác nhận vòng người lớn tin cậy (có 111) để nhận Chứng nhận.",
+        remember: "Người đầu tiên chưa giúp được thì kể người thứ hai, thứ ba – hoặc gọi 111. Em không một mình.",
+        domNote: "Đây là trạm cuối rồi! Hãy đúc tấm Khiên Số của riêng em nhé!",
+        steps: ["Chọn ít nhất 3 nguyên tắc vàng tự bảo vệ.", "Bấm Đúc Khiên Số & xem Chứng nhận.", "Chụp màn hình lưu lại lời hứa của nhóm."],
+        principles: [
+          "Giữ bí mật mật khẩu, OTP & thông tin cá nhân",
+          "Không chia sẻ tin đồn hay bình luận làm tổn thương bạn",
+          "Chụp bằng chứng, chặn tài khoản xấu khi gặp rủi ro",
+          "Luôn lên tiếng với 3 người lớn tin cậy / Tổng đài 111"
+        ]
+      }
+    ];
+
+    /* =====================================================================
+       2. ÂM THANH KÉP, HẠ NHẠC (DUCKING) & ĐÓM ĐỌC TIẾNG VIỆT
+       ===================================================================== */
+    let audioMuted = false;
+    let audioCtx = null;
+    let bgmTimer = null;
+    let currentPromptText = "";
+    let cachedVoices = [];
+    let warnedNoViVoice = false;
+    const bgmFile = document.getElementById("bgmFile");
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) return;
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    }
+    loadVoices();
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+      window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    }
+
+    function pickVietnameseVoice() {
+      const voices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || cachedVoices || [];
+      if (voices.length) cachedVoices = voices;
+      if (!voices.length) return null;
+
+      const scored = voices
+        .map(v => {
+          const lang = (v.lang || "").toLowerCase().replace("_", "-");
+          const name = (v.name || "").toLowerCase();
+          let score = -1;
+          if (lang === "vi-vn") score = 100;
+          else if (lang.startsWith("vi")) score = 90;
+          else if (name.includes("vietnam") || name.includes("tiếng việt") || name.includes("linh") || name.includes("hoaimy") || name.includes("namminh")) score = 80;
+          return { v, score };
+        })
+        .filter(x => x.score >= 0)
+        .sort((a, b) => b.score - a.score);
+
+      return scored.length ? scored[0].v : null;
+    }
+
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function playTone(freq, dur = 0.14, type = "sine", vol = 0.08) {
+      if (audioMuted) return;
+      ensureAudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.value = freq; gain.gain.value = vol;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.stop(audioCtx.currentTime + dur);
+    }
+    function sfxGood() { playTone(587, 0.12, "triangle", 0.1); setTimeout(() => playTone(880, 0.2, "triangle", 0.1), 100); }
+    function sfxBad() { playTone(220, 0.18, "sawtooth", 0.07); }
+    function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, "triangle", 0.1), i * 110)); }
+
+    function startBGM() {
+      if (audioMuted) return;
+      bgmFile.volume = 0.24;
+      bgmFile.play().catch(() => {
+        if (bgmTimer) return;
+        const notes = [261.6, 329.6, 392.0, 329.6, 293.7, 349.2, 440.0, 392.0];
+        let idx = 0;
+        bgmTimer = setInterval(() => { if (!audioMuted) playTone(notes[idx++ % notes.length], 0.35, "sine", 0.024); }, 520);
+      });
+    }
+    function setBGMVolume(v) { bgmFile.volume = v; }
+
+    function toggleAudio() {
+      audioMuted = !audioMuted;
+      bgmFile.muted = audioMuted;
+      if (audioMuted && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      }
+      const label = audioMuted ? "🔇 Bật nhạc" : "🔊 Tắt nhạc";
+      document.getElementById("btnAudioSplash").textContent = label;
+      document.getElementById("btnAudioIntro").textContent = label;
+      document.getElementById("btnAudioMain").textContent = audioMuted ? "🔇 Nhạc" : "🔊 Nhạc";
+    }
+
+    function normalizeVietnameseSpeech(text) {
+      return text
+        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, " ")
+        .replace(/\bOTP\b/g, "ô tê phê")
+        .replace(/\bGVCN\b/g, "giáo viên chủ nhiệm")
+        .replace(/\bAI\b/g, "ây ai")
+        .replace(/\bXP\b/g, "điểm kinh nghiệm")
+        .replace(/[–—→•]/g, ", ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function speakText(text) {
+      currentPromptText = text || "";
+      if (audioMuted || !("speechSynthesis" in window) || !text) return;
+
+      const cleanText = normalizeVietnameseSpeech(text);
+      if (!cleanText) return;
+
+      const viVoice = pickVietnameseVoice();
+      if (!viVoice && !warnedNoViVoice && cachedVoices.length > 0) {
+        warnedNoViVoice = true;
+        showToast("Thiết bị chưa cài giọng tiếng Việt; đang dùng giọng mặc định.");
+      }
+
+      window.speechSynthesis.cancel();
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+
+      const u = new SpeechSynthesisUtterance(cleanText);
+      u.lang = viVoice ? viVoice.lang : "vi-VN";
+      if (viVoice) u.voice = viVoice;
+      u.rate = 0.95;
+      u.pitch = 1.05;
+
+      const mascots = document.querySelectorAll("#introMascot, .dom-avatar");
+      u.onstart = () => {
+        setBGMVolume(0.06);
+        mascots.forEach(m => m.classList.add("speaking"));
+      };
+      const done = () => {
+        setBGMVolume(0.24);
+        mascots.forEach(m => m.classList.remove("speaking"));
+      };
+      u.onend = done;
+      u.onerror = done;
+
+      setTimeout(() => {
+        try { window.speechSynthesis.speak(u); } catch (_) { done(); }
+      }, 30);
+    }
+    function readCurrentPrompt() { speakText(currentPromptText); }
+
+    /* =====================================================================
+       3. LƯU TIẾN ĐỘ 6 NHÓM (localStorage) & ĐIỀU HƯỚNG
+       ===================================================================== */
+    const STORAGE_KEY = "khien_so_state_final";
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || { currentGroup: "Nhóm 3", groups: {} };
+    let introIndex = 0;
+    let currentStationId = 1;
+
+    function getGroupData(g = state.currentGroup) {
+      if (!state.groups[g]) state.groups[g] = { xp: 0, completed: {} };
+      return state.groups[g];
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function copyShareLink() {
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast("Đã sao chép link KHIÊN SỐ!")).catch(() => showToast(url));
+      } else {
+        showToast(url);
+      }
+    }
+
+    function startFromSplash() {
+      loadVoices();
+      startBGM(); sfxGood();
+      introIndex = 0; renderIntro(); showScreen("screen-intro");
+      speakText(INTRO_SLIDES[0]);
+    }
+    function renderIntro() {
+      document.getElementById("introText").textContent = INTRO_SLIDES[introIndex];
+      document.getElementById("introDots").innerHTML = INTRO_SLIDES.map((_, i) => `<span class="dot ${i === introIndex ? 'active' : ''}"></span>`).join("");
+      const btn = document.getElementById("introNextBtn");
+      btn.className = introIndex === INTRO_SLIDES.length - 1 ? "btn-yellow" : "btn-primary";
+      btn.textContent = introIndex === INTRO_SLIDES.length - 1 ? "▶ VÀO CHƠI – BẮT ĐẦU HÀNH TRÌNH" : "Tiếp ›";
+    }
+    function speakCurrentIntro() { speakText(INTRO_SLIDES[introIndex]); }
+    function nextIntro() {
+      if (introIndex < INTRO_SLIDES.length - 1) { introIndex++; renderIntro(); speakCurrentIntro(); }
+      else goDashboard();
+    }
+
+    function goDashboard() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      document.getElementById("groupSelect").value = state.currentGroup;
+      document.getElementById("marqueeText").textContent =
+        `Tác giả xây dựng app: ${APP_CONFIG.author} – ${APP_CONFIG.school}  •  Hưởng ứng chiến dịch "${APP_CONFIG.campaign}"  •  `;
+      renderDashboard();
+      showScreen("screen-main");
+    }
+    function changeGroup(val) { state.currentGroup = val; saveState(); renderDashboard(); }
+    function resetCurrentGroup() {
+      if (confirm(`Xóa toàn bộ XP và mảnh khiên của ${state.currentGroup}?`)) {
+        state.groups[state.currentGroup] = { xp: 0, completed: {} };
+        saveState(); renderDashboard();
+      }
+    }
+
+    function renderDashboard() {
+      const g = getGroupData();
+      const doneCount = Object.keys(g.completed).length;
+      const lvl = doneCount < 3 ? "Cấp 1 · Tân binh mạng" : doneCount < 6 ? "Cấp 2 · Người gác cổng" : doneCount < 9 ? "Cấp 3 · Chiến binh Khiên Số" : "Cấp Tối Đa · Đại sứ An toàn Số";
+      document.getElementById("profileGroup").textContent = state.currentGroup;
+      document.getElementById("profileXP").textContent = `${g.xp} XP`;
+      document.getElementById("profileLevel").textContent = lvl;
+      document.getElementById("xpFill").style.width = `${Math.min(100, Math.round((doneCount / 9) * 100))}%`;
+      document.getElementById("shieldCount").textContent = `🛡️ ${doneCount}/9 mảnh khiên`;
+
+      const nextStation = STATIONS.find(s => !g.completed[s.id]) || STATIONS[STATIONS.length - 1];
+      document.getElementById("nextTitle").textContent = nextStation.title;
+      document.getElementById("nextDesc").textContent = `Chặng ${nextStation.stage} · Trạm ${nextStation.id}/9`;
+      document.getElementById("nextPlayBtn").onclick = () => openStationOverview(nextStation.id);
+      document.getElementById("nextPlayBtn").textContent = doneCount === 9 ? "🔄 Xem & Chơi lại" : "▶ Xem & Vào chơi";
+
+      document.getElementById("stagesContainer").innerHTML = STAGES.map(st => {
+        const stDone = st.stationIds.filter(id => g.completed[id]).length;
+        const nodes = st.stationIds.map(id => {
+          const s = STATIONS.find(x => x.id === id);
+          const isDone = !!g.completed[id];
+          const isCurr = nextStation.id === id && !isDone;
+          return `
+            <button class="node-btn ${isDone ? 'done' : ''} ${isCurr ? 'current' : ''}" onclick="openStationOverview(${s.id})">
+              <div class="node-circle">${s.icon}</div>
+              <div class="node-name">${s.title}</div>
+              <div class="node-stars">${isDone ? "★★★" : "☆☆☆"}</div>
+            </button>`;
+        }).join("");
+        return `
+          <div class="card">
+            <div class="stage-title"><span>${st.title}</span><span style="color:var(--yellow);font-size:13px;">${stDone}/3</span></div>
+            <div class="nodes-row">${nodes}</div>
+          </div>`;
+      }).join("");
+    }
+
+    /* =====================================================================
+       4. TỔNG QUAN 3 THẺ & MODAL HƯỚNG DẪN
+       ===================================================================== */
+    function openStationOverview(id) {
+      currentStationId = id;
+      const st = STATIONS.find(s => s.id === id);
+      document.getElementById("ovStageBadge").textContent = `Chặng ${st.stage} · Trạm ${st.id}/9`;
+      document.getElementById("ovTitle").textContent = st.title;
+      document.getElementById("ovIcon").textContent = st.icon;
+      document.getElementById("ovGoal").textContent = st.goal;
+      document.getElementById("ovChallenge").textContent = st.challenge;
+      document.getElementById("ovRemember").textContent = st.remember;
+      showScreen("screen-station");
+      readStationOverview();
+    }
+    function readStationOverview() {
+      const st = STATIONS.find(s => s.id === currentStationId);
+      speakText(`${st.title}. Mục tiêu: ${st.goal} Thử thách: ${st.challenge} Điều em cần nhớ: ${st.remember}`);
+    }
+
+    function openModal(title, bodyHtml, footHtml = "", showRead = true) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = bodyHtml;
+      const foot = document.getElementById("modalFoot");
+      if (footHtml) { foot.style.display = "flex"; foot.innerHTML = footHtml; }
+      else { foot.style.display = "none"; foot.innerHTML = ""; }
+      document.getElementById("readBtn").style.display = showRead ? "inline-block" : "none";
+      document.getElementById("gameModal").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("gameModal").classList.remove("open");
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function openGuideModal(id) {
+      const st = STATIONS.find(s => s.id === id);
+      const guideText = `${st.domNote} ` + st.steps.map((s, i) => `Bước ${i + 1}: ${s}`).join(" ");
+      const body = `
+        <div class="dom-note"><div class="dom-avatar">🛡️</div><div>${st.domNote}</div></div>
+        ${st.steps.map((s, i) => `<div class="step-card"><span class="step-num">${i + 1}</span><span>${s}</span></div>`).join("")}
+      `;
+      const foot = `
+        <button class="pill-btn" style="width:100%;" onclick="readCurrentPrompt()">🔊 Nghe hướng dẫn</button>
+        <button class="btn-cyan" onclick="startStation(${st.id})">▶ Em hiểu rồi, chơi thôi!</button>
+      `;
+      openModal(`Cách chơi · ${st.title}`, body, foot, false);
+      speakText(guideText);
+    }
+
+    /* =====================================================================
+       5. ENGINE 9 TRẠM MINI-GAME
+       ===================================================================== */
+    function completeStation(st) {
+      const g = getGroupData();
+      const firstTime = !g.completed[st.id];
+      g.completed[st.id] = 3;
+      if (firstTime) g.xp += st.xp;
+      saveState(); renderDashboard(); sfxWin();
+      speakText(`Xuất sắc! Em đã hoàn thành trạm ${st.title} và nhận mảnh khiên số!`);
+      openModal("🎉 Hoàn thành trạm!", `
+        <div style="text-align:center;padding:8px 0;">
+          <div style="font-size:56px;">🛡️</div>
+          <h3 style="margin:6px 0;color:var(--yellow);">${st.title}</h3>
+          <p style="color:#dbeaff;">${firstTime ? `Cộng <strong>+${st.xp} XP</strong> &amp; mở khóa <strong>+1 mảnh khiên</strong>!` : "Em đã ôn lại thành công trạm này!"}</p>
+        </div>
+      `, `
+        <div class="two-col" style="margin:0;">
+          <button class="btn-red" style="background:#264073;" onclick="startStation(${st.id})">🔄 Chơi lại</button>
+          <button class="btn-green" onclick="closeModal(); goDashboard();">Về bản đồ ›</button>
+        </div>
+      `, false);
+    }
+
+    function startStation(id) {
+      const st = STATIONS.find(s => s.id === id);
+      if (st.type === "swipe") playSwipe(st, 0);
+      if (st.type === "hotspot") playHotspot(st);
+      if (st.type === "tagger") playTagger(st, 0);
+      if (st.type === "branch") playBranch(st, "n1");
+      if (st.type === "order") playOrder(st);
+      if (st.type === "emergency") playEmergency(st);
+      if (st.type === "rumor") playRumor(st);
+      if (st.type === "empathy") playEmpathy(st, 0, 50, 50);
+      if (st.type === "shield") playShield(st);
+    }
+
+    function playSwipe(st, idx, msg = "") {
+      if (idx >= st.items.length) return completeStation(st);
+      const item = st.items[idx];
+      openModal(st.title, `
+        <div style="font-size:12.5px;color:var(--muted);">Tin nhắn ${idx + 1}/${st.items.length}</div>
+        <div class="q-box">${item.text}</div>
+        ${msg ? `<div class="feedback">${msg}</div>` : ""}
+      `, `
+        <div class="two-col" style="margin:0;">
+          <button class="btn-green" onclick="checkSwipe(${st.id}, ${idx}, true)">✅ An toàn</button>
+          <button class="btn-red" onclick="checkSwipe(${st.id}, ${idx}, false)">⚠️ Bẫy</button>
+        </div>
+      `);
+      speakText(item.text);
+    }
+    function checkSwipe(id, idx, choice) {
+      const st = STATIONS.find(s => s.id === id), item = st.items[idx];
+      if (choice === item.safe) { sfxGood(); playSwipe(st, idx + 1, "Chuẩn xác! " + item.note); }
+      else { sfxBad(); playSwipe(st, idx, "Chưa đúng rồi! " + item.note + " Thử lại nhé."); }
+    }
+
+    let hotPicked = [];
+    function playHotspot(st) { hotPicked = []; renderHotspot(st, ""); speakText(st.prompt); }
+    function renderHotspot(st, msg) {
+      openModal(st.title, `
+        <div class="q-box">${st.prompt}</div>
+        ${st.options.map((o, i) => `<button class="choice-btn ${hotPicked.includes(i) ? 'picked' : ''}" onclick="toggleHot(${st.id}, ${i})">${o.text}</button>`).join("")}
+        ${msg ? `<div class="feedback">${msg}</div>` : ""}
+      `, `<button class="btn-primary" onclick="submitHot(${st.id})">Kiểm tra (${hotPicked.length}/3)</button>`);
+    }
+    function toggleHot(id, i) {
+      const st = STATIONS.find(s => s.id === id);
+      hotPicked = hotPicked.includes(i) ? hotPicked.filter(x => x !== i) : [...hotPicked, i];
+      renderHotspot(st, "");
+    }
+    function submitHot(id) {
+      const st = STATIONS.find(s => s.id === id);
+      if (hotPicked.length === 3 && hotPicked.every(i => st.options[i].flag)) completeStation(st);
+      else { sfxBad(); renderHotspot(st, "Hãy chọn đúng 3 dấu hiệu bất thường của tài khoản giả mạo nhé!"); }
+    }
+
+    function playTagger(st, idx, msg = "") {
+      if (idx >= st.items.length) return completeStation(st);
+      const item = st.items[idx];
+      openModal(st.title, `
+        <div style="font-size:12.5px;color:var(--muted);">Tình huống ${idx + 1}/${st.items.length}</div>
+        <div class="q-box">${item.text}</div>
+        ${msg ? `<div class="feedback">${msg}</div>` : ""}
+        ${item.choices.map(c => `<button class="choice-btn" onclick="checkTag(${st.id}, ${idx}, '${c.replace(/'/g, "\\'")}')">🏷️ ${c}</button>`).join("")}
+      `);
+      speakText(item.text);
+    }
+    function checkTag(id, idx, val) {
+      const st = STATIONS.find(s => s.id === id);
+      if (val === st.items[idx].answer) { sfxGood(); playTagger(st, idx + 1, "Đúng nhãn rồi!"); }
+      else { sfxBad(); playTagger(st, idx, "Chưa khớp, em đọc kỹ lại tình huống nhé."); }
+    }
+
+    function playBranch(st, nodeKey) {
+      if (nodeKey === "n_end") return completeStation(st);
+      const node = st.nodes[nodeKey];
+      openModal(st.title, `
+        <div class="q-box">${node.text}</div>
+        ${node.choices.map(c => `<button class="choice-btn" onclick="playBranch(STATIONS.find(s=>s.id===${st.id}), '${c.next}')">➜ ${c.label}</button>`).join("")}
+      `);
+      speakText(node.text);
+    }
+
+    let orderPicked = [];
+    function playOrder(st) { orderPicked = []; renderOrder(st, ""); speakText("Chạm lần lượt 4 bước theo đúng thứ tự từ 1 đến 4."); }
+    function renderOrder(st, msg) {
+      const shuffled = [...st.correctOrder].sort();
+      openModal(st.title, `
+        <div class="q-box">Chạm lần lượt 4 bước theo đúng thứ tự diễn biến:</div>
+        ${shuffled.map((line, i) => `<button class="choice-btn ${orderPicked.includes(line) ? 'good' : ''}" onclick="pickOrder(${st.id}, ${i})">${orderPicked.includes(line) ? '✅ ' : ''}${line}</button>`).join("")}
+        ${msg ? `<div class="feedback">${msg}</div>` : ""}
+      `);
+    }
+    function pickOrder(id, i) {
+      const st = STATIONS.find(s => s.id === id), line = [...st.correctOrder].sort()[i];
+      if (orderPicked.includes(line)) return;
+      if (line === st.correctOrder[orderPicked.length]) {
+        sfxGood(); orderPicked.push(line);
+        if (orderPicked.length === st.correctOrder.length) completeStation(st);
+        else renderOrder(st, `Đúng bước ${orderPicked.length}! Chọn tiếp nhé.`);
+      } else { sfxBad(); renderOrder(st, `Chưa đúng thứ tự! Tìm bước bắt đầu bằng số ${orderPicked.length + 1}.`); }
+    }
+
+    let emerDone = [];
+    function playEmergency(st) { emerDone = []; renderEmergency(st); speakText("Chạm kích hoạt đủ 5 bước cấp cứu an toàn mạng."); }
+    function renderEmergency(st) {
+      openModal(st.title, `
+        <div class="q-box">Chạm kích hoạt đủ 5 bước để hoàn tất quy trình cứu hộ:</div>
+        ${st.items.map((s, i) => `<button class="choice-btn ${emerDone.includes(i) ? 'good' : ''}" onclick="tapEmer(${st.id}, ${i})">${emerDone.includes(i) ? '✅ ' : '⬜ '}${s}</button>`).join("")}
+      `);
+    }
+    function tapEmer(id, i) {
+      const st = STATIONS.find(s => s.id === id);
+      if (!emerDone.includes(i)) { sfxGood(); emerDone.push(i); }
+      if (emerDone.length === st.items.length) completeStation(st);
+      else renderEmergency(st);
+    }
+
+    let rumorBlocked = 0;
+    function playRumor(st) {
+      rumorBlocked = 0;
+      const cells = Array.from({ length: 6 }, (_, i) => `<button class="rumor-cell alert" id="rc-${i}" onclick="blockCell(${st.id}, ${i})">📢</button>`).join("");
+      openModal(st.title, `
+        <div class="q-box">Chạm nhanh vào cả 6 nút tin đồn màu đỏ để trao khiên chặn lan truyền!</div>
+        <div class="rumor-grid">${cells}</div>
+        <div class="feedback" id="rumorStatus">Đã bảo vệ: 0/${st.target}</div>
+      `);
+      speakText("Chạm vào tất cả 6 nút tin đồn để chặn lan truyền.");
+    }
+    function blockCell(id, i) {
+      const st = STATIONS.find(s => s.id === id), el = document.getElementById(`rc-${i}`);
+      if (el.classList.contains("blocked")) return;
+      el.classList.remove("alert"); el.classList.add("blocked"); el.textContent = "🛡️";
+      sfxGood(); rumorBlocked++;
+      document.getElementById("rumorStatus").textContent = `Đã bảo vệ: ${rumorBlocked}/${st.target}`;
+      if (rumorBlocked >= st.target) setTimeout(() => completeStation(st), 300);
+    }
+
+    function playEmpathy(st, idx, trust, safe, msg = "") {
+      if (idx >= st.items.length) return completeStation(st);
+      const item = st.items[idx];
+      openModal(st.title, `
+        <div class="meter-row">
+          <div class="meter">💛 Tin cậy: ${trust}%<div class="meter-bar"><div class="meter-fill" style="width:${trust}%;"></div></div></div>
+          <div class="meter">🛡️ An toàn: ${safe}%<div class="meter-bar"><div class="meter-fill" style="width:${safe}%;background:var(--neon);"></div></div></div>
+        </div>
+        <div class="q-box">${item.text}</div>
+        ${msg ? `<div class="feedback">${msg}</div>` : ""}
+        ${item.choices.map(c => `<button class="choice-btn" onclick="checkEmp(${st.id}, ${idx}, ${trust}, ${safe}, '${c.replace(/'/g, "\\'")}')">💬 ${c}</button>`).join("")}
+      `);
+      speakText(item.text);
+    }
+    function checkEmp(id, idx, trust, safe, val) {
+      const st = STATIONS.find(s => s.id === id);
+      if (val === st.items[idx].answer) {
+        sfxGood(); playEmpathy(st, idx + 1, Math.min(100, trust + 25), Math.min(100, safe + 25), "Lời nói rất ấm áp! Hai thanh đều tăng.");
+      } else {
+        sfxBad(); playEmpathy(st, idx, Math.max(20, trust - 10), Math.max(20, safe - 10), "Cách đó có thể làm bạn buồn hơn. Em chọn lại nhé.");
+      }
+    }
+
+    let shieldPicked = [];
+    function playShield(st) { shieldPicked = []; renderShield(st, ""); speakText("Chọn ít nhất 3 nguyên tắc vàng để đúc Khiên Số của em."); }
+    function renderShield(st, msg) {
+      openModal(st.title, `
+        <div class="q-box">Chọn ít nhất 3 nguyên tắc vàng + cam kết gọi người lớn tin cậy / Tổng đài 111 khi cần:</div>
+        ${st.principles.map((p, i) => `<button class="choice-btn ${shieldPicked.includes(i) ? 'picked' : ''}" onclick="toggleShield(${st.id}, ${i})">${shieldPicked.includes(i) ? '🛡️ ' : '○ '}${p}</button>`).join("")}
+        ${msg ? `<div class="feedback">${msg}</div>` : ""}
+      `, `<button class="btn-yellow" onclick="submitShield(${st.id})">Đúc Khiên Số (${shieldPicked.length}/3)</button>`);
+    }
+    function toggleShield(id, i) {
+      const st = STATIONS.find(s => s.id === id);
+      shieldPicked = shieldPicked.includes(i) ? shieldPicked.filter(x => x !== i) : [...shieldPicked, i];
+      renderShield(st, "");
+    }
+    function submitShield(id) {
+      const st = STATIONS.find(s => s.id === id);
+      if (shieldPicked.length >= 3) { completeStation(st); }
+      else { sfxBad(); renderShield(st, "Hãy chọn ít nhất 3 nguyên tắc nhé!"); }
+    }
+
+    /* =====================================================================
+       6. 5 PHÚT CÙNG EM & CHỨNG NHẬN SVG
+       ===================================================================== */
+    function openTalkModal() {
+      const msg = "Nếu em đang bị trêu chọc, đe dọa hoặc cảm thấy lo lắng trên mạng: em không hề có lỗi và không một mình. Hãy kể ngay với ba mẹ, cô giáo chủ nhiệm hoặc gọi Tổng đài 111 miễn phí 24/7.";
+      openModal("💛 5 phút cùng em", `<div class="dom-note"><div class="dom-avatar">🛡️</div><div>${msg}</div></div>`,
+        `<a class="btn-primary" style="display:block;text-align:center;text-decoration:none;" href="tel:111">☎ Gọi ngay Tổng đài 111</a>`);
+      speakText(msg);
+    }
+
+    function openCertModal() {
+      const g = getGroupData(), done = Object.keys(g.completed).length;
+      const svg = `
+        <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg" style="width:100%;border-radius:12px;border:2px solid #ffd166;">
+          <rect width="600" height="400" fill="#0d1f44"/>
+          <rect x="16" y="16" width="568" height="368" fill="none" stroke="#ffd166" stroke-width="4" rx="14"/>
+          <text x="300" y="70" text-anchor="middle" fill="#4ef0ff" font-size="26" font-weight="bold">CHỨNG NHẬN KHIÊN SỐ</text>
+          <text x="300" y="110" text-anchor="middle" fill="#dbeaff" font-size="16">Trao cho nhóm học sinh xuất sắc</text>
+          <text x="300" y="168" text-anchor="middle" fill="#ffd166" font-size="38" font-weight="bold">${state.currentGroup}</text>
+          <text x="300" y="218" text-anchor="middle" fill="#ffffff" font-size="18">Hoàn thành ${done}/9 trạm · Đạt ${g.xp} XP</text>
+          <text x="300" y="265" text-anchor="middle" fill="#a9bad6" font-size="14">Chiến dịch: ${APP_CONFIG.campaign}</text>
+          <text x="300" y="325" text-anchor="middle" fill="#4ef0ff" font-size="17" font-weight="bold">${APP_CONFIG.author}</text>
+          <text x="300" y="352" text-anchor="middle" fill="#ffffff" font-size="15">${APP_CONFIG.school}</text>
+        </svg>`;
+      openModal("🎖️ Chứng nhận Khiên Số", svg + `<p style="font-size:12.5px;color:var(--muted);text-align:center;">Em có thể chụp màn hình chứng nhận này để gửi cô giáo!</p>`, "", false);
+    }
+  </script>
+</body>
+</html>
